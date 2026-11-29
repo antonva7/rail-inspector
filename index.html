@@ -1,70 +1,9 @@
-<!DOCTYPE html>
-<html lang="he" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rail Inspector</title>
-<style>
-body{background:#101820;color:white;font-family:Arial;text-align:center;margin:20px}
-button,select{font-size:22px;padding:18px;border:0;border-radius:12px;margin:5px}
-select{width:95%}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.grid button{min-height:100px;color:white}
-#km{font-size:64px;margin:25px 0}
-</style>
-</head>
-<body>
-<h1>Rail Inspector</h1>
-<select id="line">
-<option>קו פורשות</option>
-<option>קו חוזרות</option>
-</select>
-<p>קילומטרז' מסילתי</p>
-<div id="km">---.---</div>
-<p id="status">ממתין להפעלת GPS</p>
-<p id="speed"></p>
-<button onclick="startGPS()">הפעל GPS</button>
-<div class="grid">
-<button style="background:#2563eb" onclick="save('שקע')">שקע</button>
-<button style="background:#7c3aed" onclick="save('סרגול')">סרגול</button>
-<button style="background:#dc2626" onclick="save('מכה')">מכה</button>
-<button style="background:#b7791f" onclick="save('לא ברור דורש בדיקה')">לא ברור<br>דורש בדיקה</button>
-</div>
-<p id="result"></p>
-<script>
-let position=null;
-let events=JSON.parse(localStorage.getItem('railEvents')||'[]');
-function startGPS(){
- if(!navigator.geolocation){
- document.getElementById('status').textContent='GPS לא זמין';
- return;
- }
- navigator.geolocation.watchPosition(p=>{
- position=p;
- document.getElementById('status').textContent=
- 'GPS פעיל | דיוק: '+Math.round(p.coords.accuracy)+' מטר';
- document.getElementById('speed').textContent=
- p.coords.speed===null?'מהירות לא זמינה':
- Math.round(p.coords.speed*3.6)+' קמ״ש';
- },()=>{
- position=null;
- document.getElementById('status').textContent='אין קליטת GPS';
- },{enableHighAccuracy:true,maximumAge:0,timeout:10000});
-}
-function save(type){
- const valid=position&&Date.now()-position.timestamp<10000;
- events.push({
- type:type,
- line:document.getElementById('line').value,
- time:new Date().toISOString(),
- lat:valid?position.coords.latitude:null,
- lon:valid?position.coords.longitude:null
- });
- localStorage.setItem('railEvents',JSON.stringify(events));
- if(navigator.vibrate)navigator.vibrate(150);
- document.getElementById('result').textContent=
- 'נשמר: '+type+' | סה״כ: '+events.length;
-}
-</script>
-</body>
-</html>
+<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rail Inspector 0.2</title><style>
+*{box-sizing:border-box}body{margin:0;background:#101820;color:white;font:16px Arial;text-align:center}main{max-width:480px;margin:auto;padding:12px;display:grid;gap:8px}h2,p{margin:4px}button,select{font:inherit;border:0;border-radius:10px;padding:12px}select{width:100%}#km{font-size:clamp(42px,12vw,64px);font-weight:bold;direction:ltr}#status{min-height:38px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid button{height:clamp(65px,13dvh,105px);color:white;font-size:20px;font-weight:bold}.tools{display:flex;gap:6px}.tools button{flex:1;font-size:14px}small{color:#bac6d0}#list{white-space:pre-wrap;text-align:right} </style><main><h2>Rail Inspector 0.2</h2><select id="line"><option>קו פורשות</option><option>קו חוזרות</option></select><small>קילומטרז׳ מסילתי משוער</small><div id="km">---.---</div><div id="status">ממתין ל-GPS</div><div id="speed">— קמ״ש</div><button id="start">הפעל GPS</button><div class="grid"><button style="background:#2563eb" data-kind="שקע">שקע</button><button style="background:#7c3aed" data-kind="סרגול">סרגול</button><button style="background:#dc2626" data-kind="מכה">מכה</button><button style="background:#986310" data-kind="לא ברור דורש בדיקה">לא ברור<br>דורש בדיקה</button></div><div id="result" role="status"></div><div class="tools"><button id="undo">בטל אחרון</button><button id="export">ייצוא CSV</button></div><details><summary>רשימת תיעודים</summary><div id="list"></div></details><small>גרסת ניסוי אשדוד–אשקלון בלבד. תוואי משותף משוער לשני הקווים. לא מאומת לתחזוקה. © OpenStreetMap contributors · ODbL</small></main><script>
+const route=[[34.6659888,31.7716349],[34.6659262,31.7712397],[34.6658707,31.7709383],[34.6658314,31.7706731],[34.6657521,31.77007],[34.665669,31.7694401],[34.665619,31.769093],[34.6655956,31.7689518],[34.6655577,31.7687514],[34.6655224,31.7686194],[34.665421,31.7683209],[34.6652524,31.7679356],[34.6650989,31.7676163],[34.66496,31.7673863],[34.6647961,31.7671358],[34.6646144,31.7668916],[34.6644732,31.7667235],[34.6643463,31.7665861],[34.6642019,31.7664418],[34.663976,31.7662238],[34.6634478,31.7657473],[34.6631209,31.7654649],[34.6624529,31.7648659],[34.6615113,31.7640446],[34.6611944,31.7637615],[34.6596751,31.7624743],[34.6572453,31.760381],[34.6569668,31.7601255],[34.6567842,31.7599703],[34.6565227,31.7597348],[34.6564508,31.759659],[34.6563223,31.7595317],[34.65615,31.7593493],[34.6559081,31.7590804],[34.6557371,31.758885],[34.6555875,31.7587033],[34.6554751,31.7585622],[34.6553632,31.7584217],[34.6552247,31.7582271],[34.6550912,31.7580272],[34.6549945,31.7578765],[34.6549037,31.7577441],[34.654759,31.7575216],[34.6546468,31.7573353],[34.6543734,31.7568794],[34.6533508,31.7551219],[34.6529221,31.7543967],[34.6527451,31.7541002],[34.6525474,31.7537469],[34.6488835,31.7475385],[34.6452518,31.7414073],[34.6446992,31.7404812],[34.64462,31.7403502],[34.6444927,31.7401288],[34.6443497,31.7398856],[34.6441252,31.7394912],[34.6398927,31.7323283],[34.636489,31.726553],[34.6356218,31.7250803],[34.6346892,31.7235451],[34.6345283,31.7232941],[34.6343566,31.7230432],[34.6341635,31.7227694],[34.6339275,31.7224454],[34.633611,31.7220074],[34.6333535,31.7216469],[34.6331789,31.7214133],[34.6330917,31.7212995],[34.6323611,31.7203464],[34.6310595,31.7186466],[34.6273863,31.7137592],[34.6249224,31.7104846],[34.6248952,31.7104485],[34.6248738,31.71042],[34.6248028,31.7103226],[34.6241742,31.7094601],[34.6240267,31.7092576],[34.6229914,31.707837],[34.620932,31.7051216],[34.618317,31.7016038],[34.6174802,31.7005039],[34.6137013,31.6953859],[34.6125163,31.6937981],[34.6118325,31.6929042],[34.6109686,31.6918123],[34.6102818,31.6908645],[34.6097828,31.6902985],[34.6091311,31.689668],[34.6085121,31.6891093],[34.607558,31.6883631],[34.6067571,31.6877508],[34.6064154,31.6874729],[34.6059995,31.6870852],[34.6055713,31.6865991],[34.6053099,31.686252],[34.6049762,31.6856901],[34.6047453,31.6852542],[34.6045306,31.6847039],[34.6044139,31.6842791],[34.6043486,31.6839691],[34.6042909,31.6835667]];const $=id=>document.getElementById(id);const rad=Math.PI/180;const xy=([lon,lat])=>[lon*111195*Math.cos(31.73*rad),lat*111195];const pts=route.map(xy),cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+function project(lon,lat){const [x,y]=xy([lon,lat]);let best={d:Infinity};for(let i=1;i<pts.length;i++){const [a,b]=pts[i-1],dx=pts[i][0]-a,dy=pts[i][1]-b,L=dx*dx+dy*dy;if(!L)continue;const t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/L));const d=Math.hypot(x-a-t*dx,y-b-t*dy);if(d<best.d)best={d,km:140.5+11.7*(cum[i-1]+t*Math.sqrt(L))/cum.at(-1)};}return best;}
+let events=[];try{events=JSON.parse(localStorage.getItem('railEvents')||'[]')}catch{}let fix=null,last=null,watch=null,failed=false;function state(){let age=last?(Date.now()-last.time)/1000:Infinity;if(last&&!failed&&age<=5)return {...last,mode:'GPS'};if(last&&age<=15&&last.speed!==null){let k=last.km+($('line').selectedIndex?-1:1)*last.speed*age/1000;if(k>=140.5&&k<=152.2)return {...last,km:k,mode:'משוער ללא GPS'};}return {km:null,mode:'אין מיקום אמין'};}
+function render(){const s=state();$('km').textContent=s.km==null?'---.---':s.km.toFixed(3);$('km').style.color=s.mode==='GPS'?'#85e4ae':s.km==null?'white':'#ffbf65';$('status').textContent=s.mode==='GPS'?'GPS פעיל | דיוק מדווח '+Math.round(s.accuracy)+' מ׳':s.mode==='משוער ללא GPS'?s.mode:fix&&!failed?'מחוץ לתוואי או דיוק נמוך':s.mode;$('speed').textContent=s.km!=null&&s.speed!=null?Math.round(s.speed*3.6)+' קמ״ש':'— קמ״ש';}
+$('start').onclick=()=>{if(watch!==null)return;if(!navigator.geolocation){$('status').textContent='GPS לא זמין';return}watch=navigator.geolocation.watchPosition(p=>{fix=p;failed=false;const c=p.coords,q=project(c.longitude,c.latitude);if(c.accuracy<=35&&q.d<=50&&Date.now()-p.timestamp<=5000){last={km:q.km,time:p.timestamp,speed:c.speed,accuracy:c.accuracy,lat:c.latitude,lon:c.longitude}}else{last=null}render()},()=>{failed=true;render()},{enableHighAccuracy:true,maximumAge:0,timeout:8000});$('start').textContent='GPS הופעל';$('start').disabled=true};$('line').onchange=()=>{last=null;render()};setInterval(render,500);
+function persist(){try{localStorage.setItem('railEvents',JSON.stringify(events));return true}catch{return false}}function list(){$('list').textContent=events.map(e=>`${e.line} | ${e.km==null?'ללא ק״מ':Number(e.km).toFixed(3)} | ${e.type} | ${e.mode||'גרסה קודמת'}`).reverse().join('\n');}document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{const s=state();events.push({type:b.dataset.kind,line:$('line').value,time:new Date().toISOString(),km:s.km,mode:s.mode,accuracy:s.accuracy??null,speed:s.speed??null,lat:s.mode==='GPS'?s.lat:null,lon:s.mode==='GPS'?s.lon:null});const ok=persist();$('result').textContent=(ok?'נשמר: ':'לא נשמר לצמיתות: ')+b.dataset.kind+' | '+events.length;if(ok&&navigator.vibrate)navigator.vibrate(100);list()});$('undo').onclick=()=>{if(events.length&&confirm('לבטל את התיעוד האחרון?')){events.pop();$('result').textContent=persist()?'התיעוד האחרון בוטל':'שגיאת שמירה';list()}};$('export').onclick=()=>{const keys=['time','line','km','type','mode','accuracy','speed','lat','lon'];const esc=v=>'"'+String(v??'').replaceAll('"','""')+'"';const csv='\ufeff'+[keys.join(','),...events.map(e=>keys.map(k=>esc(e[k])).join(','))].join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='rail-events.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};list();
+</script></html>
