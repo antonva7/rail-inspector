@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rail Inspector</title>
+<style>
+body{background:#101820;color:white;font-family:Arial;text-align:center;margin:20px}
+button,select{font-size:22px;padding:18px;border:0;border-radius:12px;margin:5px}
+select{width:95%}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid button{min-height:100px;color:white}
+#km{font-size:64px;margin:25px 0}
+</style>
+</head>
+<body>
+<h1>Rail Inspector</h1>
+<select id="line">
+<option>קו פורשות</option>
+<option>קו חוזרות</option>
+</select>
+<p>קילומטרז' מסילתי</p>
+<div id="km">---.---</div>
+<p id="status">ממתין להפעלת GPS</p>
+<p id="speed"></p>
+<button onclick="startGPS()">הפעל GPS</button>
+<div class="grid">
+<button style="background:#2563eb" onclick="save('שקע')">שקע</button>
+<button style="background:#7c3aed" onclick="save('סרגול')">סרגול</button>
+<button style="background:#dc2626" onclick="save('מכה')">מכה</button>
+<button style="background:#b7791f" onclick="save('לא ברור דורש בדיקה')">לא ברור<br>דורש בדיקה</button>
+</div>
+<p id="result"></p>
+<script>
+let position=null;
+let events=JSON.parse(localStorage.getItem('railEvents')||'[]');
+function startGPS(){
+ if(!navigator.geolocation){
+ document.getElementById('status').textContent='GPS לא זמין';
+ return;
+ }
+ navigator.geolocation.watchPosition(p=>{
+ position=p;
+ document.getElementById('status').textContent=
+ 'GPS פעיל | דיוק: '+Math.round(p.coords.accuracy)+' מטר';
+ document.getElementById('speed').textContent=
+ p.coords.speed===null?'מהירות לא זמינה':
+ Math.round(p.coords.speed*3.6)+' קמ״ש';
+ },()=>{
+ position=null;
+ document.getElementById('status').textContent='אין קליטת GPS';
+ },{enableHighAccuracy:true,maximumAge:0,timeout:10000});
+}
+function save(type){
+ const valid=position&&Date.now()-position.timestamp<10000;
+ events.push({
+ type:type,
+ line:document.getElementById('line').value,
+ time:new Date().toISOString(),
+ lat:valid?position.coords.latitude:null,
+ lon:valid?position.coords.longitude:null
+ });
+ localStorage.setItem('railEvents',JSON.stringify(events));
+ if(navigator.vibrate)navigator.vibrate(150);
+ document.getElementById('result').textContent=
+ 'נשמר: '+type+' | סה״כ: '+events.length;
+}
+</script>
+</body>
+</html>
